@@ -26,7 +26,8 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
         - There are no comments
         - Assign statements must have a single net as the LHS, and the RHS
           must be a constant
-        - The only constants that may be used are `1'b0` and `1'b1` (or h/d)
+        - The only constants that may be used are `1'b0` and `1'b1` (or h/d),
+          and `1'bx` or `1'hx`
         - Primitive gates can only have one output
         - Instantiations must be named.
         - Only one instantation per line (e.g. `buf b1(a, b) b2(c, d);` is
@@ -94,6 +95,21 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
     g.add_node(tie_0, type="0")
     g.add_node(tie_1, type="1")
 
+    literal_nodes = {"1'b0": tie_0, "1'b1": tie_1}
+    unknown_literals = {"1'bx", "1'hx"}
+    tie_x = None
+    if any(literal in module for literal in unknown_literals):
+        # Reserve against all netlist identifiers, including outputs and
+        # internal nets that have not yet been added to the graph.
+        reserved = set(re.findall(r"[A-Za-z_][A-Za-z0-9_$]*", module))
+        tie_x = "tiex"
+        index = 0
+        while tie_x in reserved:
+            tie_x = f"tiex_{index}"
+            index += 1
+        g.add_node(tie_x, type="x")
+        literal_nodes.update({literal: tie_x for literal in unknown_literals})
+
     # parse insts
     regex = r"([a-zA-Z][a-zA-Z\d_]*)\s+([a-zA-Z][a-zA-Z\d_]*)\s*\(([^;]+)\);"
 
@@ -108,7 +124,7 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
             nets = [n.strip() for n in net_str.split(",")]
 
             # replace constants
-            nets = [tie_0 if n == "1'b0" else tie_1 if n == "1'b1" else n for n in nets]
+            nets = [literal_nodes.get(n, n) for n in nets]
 
             all_nets[gate].append(nets[0])
             all_edges += [(i, nets[0]) for i in nets[1:]]
@@ -127,10 +143,7 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
             regex = r"\.\s*(\S+)\s*\(\s*(\S+)\s*\)"
             for pin, net in re.findall(regex, net_str):
                 # replace constants
-                if net == "1'b1":
-                    net = tie_1
-                elif net == "1'b0":
-                    net = tie_0
+                net = literal_nodes.get(net, net)
 
                 if pin in bb.inputs():
                     all_edges.append((net, f"{inst}.{pin}"))
@@ -150,6 +163,8 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
             all_edges.append((tie_0, n0))
         elif n1 in ["1'b1", "1'h1", "1'd1"]:
             all_edges.append((tie_1, n0))
+        elif n1 in unknown_literals:
+            all_edges.append((tie_x, n0))
         else:
             all_edges.append((n1, n0))
 
@@ -172,5 +187,8 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
         next(g.successors(tie_1))
     except StopIteration:
         g.remove_node(tie_1)
+
+    if tie_x is not None and not g.out_degree(tie_x):
+        g.remove_node(tie_x)
 
     return Circuit(name=name, graph=g, blackboxes=blackboxes_to_add)
