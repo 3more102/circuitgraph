@@ -23,6 +23,7 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
 
     The input netlist must conform to the following rules:
         - Only one module definition is present
+        - Ports are declared in the module body (non-ANSI port lists)
         - There are no comments
         - Assign statements must have a single net as the LHS, and the RHS
           must be a constant

@@ -197,9 +197,32 @@ class _VerilogCircuitGraphTransformer(Transformer):
 
         return self.c
 
+    def input_port(self, ports):
+        return "input", ports[0]
+
+    def output_port(self, ports):
+        return "output", ports[0]
+
     def list_of_ports(self, ports):
+        # ANSI scalar declarations can inherit the direction from the
+        # preceding port. Non-ANSI lists declare directions in the body.
+        ansi = isinstance(ports[0], tuple)
+        direction = None
         for port in ports:
+            if isinstance(port, tuple):
+                direction, port = port
+                if not ansi:
+                    raise VerilogParsingError(
+                        "Cannot mix ANSI and non-ANSI port declarations",
+                        port,
+                        self.text,
+                    )
             self.io.add(port)
+            if ansi:
+                if direction == "input":
+                    self.input_declaration([[port]])
+                else:
+                    self.output_declaration([[port]])
 
     # 2. Declarations
     def input_declaration(self, list_of_variables):

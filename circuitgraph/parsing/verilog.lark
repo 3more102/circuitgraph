@@ -12,6 +12,8 @@ module: "module" name_of_module list_of_ports? ";" module_item* "endmodule"
 list_of_ports: "(" port ("," port)* ")"
 
 ?port: IDENTIFIER
+     | "input" "wire"? IDENTIFIER -> input_port
+     | "output" "wire"? IDENTIFIER -> output_port
 
 ?module_item: input_declaration
             | output_declaration
