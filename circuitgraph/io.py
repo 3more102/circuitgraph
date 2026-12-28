@@ -71,7 +71,11 @@ def from_file(
         name = path.stem
     with open(path) as f:
         netlist = f.read()
-    if fmt == "verilog" or path.suffix == ".v":
+    if fmt is None:
+        fmt = {".v": "verilog", ".bench": "bench"}.get(path.suffix)
+        if fmt is None:
+            raise ValueError(f"extension {path.suffix} not supported")
+    if fmt == "verilog":
         return verilog_to_circuit(
             netlist,
             name,
@@ -81,9 +85,9 @@ def from_file(
             error_on_warning,
             fast,
         )
-    if fmt == "bench" or path.suffix == ".bench":
+    if fmt == "bench":
         return bench_to_circuit(netlist, name)
-    raise ValueError(f"extension {path.suffix} not supported")
+    raise ValueError(f"format {fmt!r} not supported")
 
 
 def from_lib(name):

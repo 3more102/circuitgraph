@@ -1,4 +1,6 @@
 import os
+import tempfile
+from pathlib import Path
 import unittest
 
 import circuitgraph as cg
@@ -82,6 +84,42 @@ class TestIO(unittest.TestCase):
 
     def test_incorrect_file_type(self):
         self.assertRaises(ValueError, cg.from_file, "setup.py")
+
+    def test_from_file_format_override(self):
+        verilog = "module gate(a,b,y); input a,b; output y; and g(y,a,b); endmodule"
+        bench = "INPUT(a)\nINPUT(b)\nOUTPUT(y)\ny = AND(a,b)\n"
+        with tempfile.TemporaryDirectory() as directory:
+            for fmt, source, suffixes in (
+                ("bench", bench, (".v", ".bench", ".txt")),
+                ("verilog", verilog, (".bench", ".v", ".txt")),
+            ):
+                for suffix in suffixes:
+                    with self.subTest(fmt=fmt, suffix=suffix):
+                        path = Path(directory) / ("gate" + suffix)
+                        path.write_text(source)
+                        circuit = cg.from_file(path, fmt=fmt)
+                        self.assertSetEqual(circuit.inputs(), {"a", "b"})
+                        self.assertSetEqual(circuit.outputs(), {"y"})
+                        self.assertEqual(circuit.type("y"), "and")
+                        self.assertSetEqual(circuit.fanin("y"), {"a", "b"})
+                        for a in (False, True):
+                            for b in (False, True):
+                                solution = cg.sat.solve(
+                                    circuit, assumptions={"a": a, "b": b}
+                                )
+                                self.assertEqual(solution["y"], a and b)
+
+    def test_from_file_rejects_explicit_unsupported_format(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for suffix, source in (
+                (".v", "module gate(a,y); input a; output y; buf g(y,a); endmodule"),
+                (".bench", "INPUT(a)\nOUTPUT(y)\ny = BUF(a)\n"),
+            ):
+                with self.subTest(suffix=suffix):
+                    path = Path(directory) / ("gate" + suffix)
+                    path.write_text(source)
+                    with self.assertRaisesRegex(ValueError, "format.*not supported"):
+                        cg.from_file(path, fmt="unsupported")
 
     def test_blackbox_io(self):
         c = cg.from_file(f"{self.test_path}/test_blackbox_io_0.v", blackboxes=self.bbs)
