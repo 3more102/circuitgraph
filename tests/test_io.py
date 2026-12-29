@@ -21,6 +21,24 @@ class TestIO(unittest.TestCase):
         self.assertTrue(g.is_output("out789"))
         self.assertEqual(g.type("in382"), "input")
 
+    def test_bench_ignores_comment_tokens(self):
+        text = (
+            "# INPUT(ghost)\r\n"
+            "INPUT(a) # INPUT(unused)\r\n"
+            "INPUT(b)\n"
+            "# phantom = AND(a, b)\n"
+            "z = XOR(a, b) # z = OR(a, b)\n"
+            "OUTPUT(z) # OUTPUT(a)\n"
+            "# dropped = DFF(b)"
+        )
+        c = cg.io.bench_to_circuit(text, "comments")
+        self.assertSetEqual(c.inputs(), {"a", "b"})
+        self.assertSetEqual(c.outputs(), {"z"})
+        self.assertSetEqual(c.nodes(), {"a", "b", "z"})
+        self.assertEqual(c.type("z"), "xor")
+        self.assertSetEqual(c.fanin("z"), {"a", "b"})
+        self.assertFalse(c.blackboxes)
+
     def test_bench_output(self):
         g = cg.from_lib("b17_C")
         g2 = cg.io.bench_to_circuit(cg.io.circuit_to_bench(g), g.name)

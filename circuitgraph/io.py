@@ -122,6 +122,9 @@ def bench_to_circuit(netlist, name):
             the parsed circuit.
 
     """
+    # Discard BENCH line comments before scanning declarations and gates.
+    netlist = re.sub(r"#[^\r\n]*", "", netlist)
+
     # create circuit
     c = Circuit(name=name)
 
