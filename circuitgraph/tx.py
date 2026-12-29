@@ -734,15 +734,15 @@ def unroll(c, n, state_io, prefix="cg_unroll"):
             io_map[io].append(new_io)
 
         uc.add_subcircuit(
-            c, f"unrolled_{itr}", {i: f"{i}_{prefix}_{itr}" for i in c.io()}
+            c, f"unrolled_{itr}", {i: io_map[i][itr] for i in c.io()}
         )
 
         if itr == 0:
             for i in state_io.values():
-                uc.set_type(f"{i}_{prefix}_{itr}", "input")
+                uc.set_type(io_map[i][itr], "input")
         else:
             for k, v in state_io.items():
-                uc.connect(f"{k}_{prefix}_{itr-1}", f"{v}_{prefix}_{itr}")
+                uc.connect(io_map[k][itr - 1], io_map[v][itr])
 
     return uc, io_map
 
