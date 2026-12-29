@@ -1125,11 +1125,13 @@ def supergates(c, construct_supercircuit=False):
         # Get dominator tree
         doms = nx.immediate_dominators(g, output)
         dom_tree = defaultdict(set)
+        # NetworkX releases differ on whether the root is returned as its
+        # own immediate dominator. It is not a child in either convention.
         for k, v in doms.items():
-            dom_tree[v].add(k)
+            if k != v:
+                dom_tree[v].add(k)
 
         # Build supergates starting at the output
-        dom_tree[output].remove(output)
         frontier = Queue()
         frontier.put(output)
         while not frontier.empty():

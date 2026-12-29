@@ -3,6 +3,7 @@ import random
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 from functools import reduce
 from random import choice, randint
 
@@ -550,6 +551,32 @@ class TestTx(unittest.TestCase):
                 "cannot find match in potential supergates: "
                 f"{[i.name for i in potential_supergates()]}",
             )
+
+    def test_supergates_dominator_root_conventions(self):
+        c = cg.Circuit("simple")
+        c.add("a", "input")
+        c.add("b", "input")
+        c.add("z", "and", fanin=["a", "b"], output=True)
+
+        original = cg.tx.nx.immediate_dominators
+
+        for include_root in (False, True):
+            with self.subTest(include_root=include_root):
+                def dominators(graph, start):
+                    result = original(graph, start)
+                    if include_root:
+                        result[start] = start
+                    else:
+                        result.pop(start, None)
+                    return result
+
+                with patch.object(cg.tx.nx, "immediate_dominators", dominators):
+                    parts = cg.tx.supergates(c)
+                self.assertEqual(len(parts), 1)
+                self.assertSetEqual(parts[0].nodes(), c.nodes())
+                self.assertSetEqual(parts[0].edges(), c.edges())
+                self.assertSetEqual(parts[0].inputs(), c.inputs())
+                self.assertSetEqual(parts[0].outputs(), c.outputs())
 
     def test_supergates(self):
         c = cg.from_lib("c880")
