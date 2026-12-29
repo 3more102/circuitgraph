@@ -902,7 +902,7 @@ def limit_fanin(c, k):
         "or": "or",
         "nor": "or",
         "xor": "xor",
-        "xnor": "xnor",
+        "xnor": "xor",
     }
 
     ck = c.copy()
