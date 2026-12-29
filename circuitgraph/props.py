@@ -290,7 +290,7 @@ def levelize(c):
     if c.is_cyclic():
         raise ValueError("Cannot levelize cyclic circuit")
 
-    levels = {n: 0 for n in c.inputs() | c.filter_type(("0", "1", "x"))}
+    levels = {n: 0 for n in c.startpoints() | c.filter_type(("0", "1", "x"))}
     for n in c.topo_sort():
         if n in levels:
             continue
