@@ -132,9 +132,11 @@ def strip_blackboxes(c, ignore_pins=None):
 
     # rename nodes
     mapping = {n: n.replace(".", "_") for n in bb_pins}
+    seen = set()
     for k in mapping.values():
-        if k in g:
+        if k in g or k in seen:
             raise ValueError(f"Overlapping blackbox name: {k}")
+        seen.add(k)
     nx.relabel_nodes(g, mapping, copy=False)
 
     return cg.Circuit(graph=g, name=c.name)
