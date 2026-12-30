@@ -1159,10 +1159,16 @@ class Circuit:
         # helper function
         def merge_cut_sets(a_cuts, b_cuts):
             merged_cuts = []
+            seen = set()
             for a_cut, b_cut in product(a_cuts, b_cuts):
                 merged_cut = a_cut | b_cut
                 if len(merged_cut) <= k:
-                    merged_cuts.append(merged_cut)
+                    # Different cut combinations can have the same union in
+                    # reconvergent cones. Keep each union only once.
+                    key = frozenset(merged_cut)
+                    if key not in seen:
+                        seen.add(key)
+                        merged_cuts.append(merged_cut)
             return merged_cuts
 
         if self.fanin(n):
