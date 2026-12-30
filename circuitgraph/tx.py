@@ -169,8 +169,8 @@ def subcircuit(c, nodes, modify_io=False):
     ----------
     c: Circuit
             The circuit to create a subcircuit from.
-    nodes: list of str
-            The nodes to include in the subcircuit.
+    nodes: iterable of str
+            The nodes to include in the subcircuit; repeated names are ignored.
     modify_io: bool
             If True, gates without drivers will be turned into inputs and gates without
             fanout will be marked as outputs.
@@ -181,6 +181,8 @@ def subcircuit(c, nodes, modify_io=False):
             The subcircuit.
 
     """
+    # Materialize once for single-pass iterables and efficient edge membership.
+    nodes = dict.fromkeys(nodes)
     sc = cg.Circuit()
     for node in nodes:
         if c.type(node) in ["bb_output", "bb_input"]:
