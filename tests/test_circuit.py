@@ -528,3 +528,18 @@ class TestCircuit(unittest.TestCase):
 
         c2.remove_unloaded(inputs=True)
         self.assertSetEqual(c2.nodes(), {"a", "b", "d"})
+
+    def test_startpoints_endpoints_iterable_scope(self):
+        c = cg.Circuit()
+        c.add("a", "input")
+        c.add("b", "input")
+        c.add("x", "buf", fanin="a", output=True)
+        c.add("y", "buf", fanin="b", output=True)
+        for factory in (list, tuple, set, iter):
+            with self.subTest(factory=factory):
+                self.assertEqual(c.startpoints(factory(["x"])), {"a"})
+                self.assertEqual(c.endpoints(factory(["a"])), {"x"})
+                self.assertEqual(c.startpoints(factory([])), set())
+                self.assertEqual(c.endpoints(factory([])), set())
+        self.assertEqual(c.startpoints(), {"a", "b"})
+        self.assertEqual(c.endpoints(), {"x", "y"})

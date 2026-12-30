@@ -1028,11 +1028,9 @@ class Circuit:
                 Startpoints of ns.
 
         """
-        if isinstance(ns, str):
-            ns = [ns]
-
-        if ns:
-            return (set(ns) | self.transitive_fanin(ns)) & self.startpoints()
+        if ns is not None:
+            ns = {ns} if isinstance(ns, str) else set(ns)
+            return (ns | self.transitive_fanin(ns)) & self.startpoints()
         return self.inputs() | self.filter_type("bb_output")
 
     def endpoints(self, ns=None):
@@ -1050,11 +1048,9 @@ class Circuit:
                 Endpoints of ns.
 
         """
-        if isinstance(ns, str):
-            ns = [ns]
-
-        if ns:
-            return (set(ns) | self.transitive_fanout(ns)) & self.endpoints()
+        if ns is not None:
+            ns = {ns} if isinstance(ns, str) else set(ns)
+            return (ns | self.transitive_fanout(ns)) & self.endpoints()
         return self.outputs() | self.filter_type("bb_input")
 
     def reconvergent_fanout_nodes(self):
