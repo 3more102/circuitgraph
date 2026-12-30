@@ -340,13 +340,14 @@ def approx_model_count(
             for node in c.filter_type(["xor", "xnor"]):
                 num_clauses += 1
                 fanin_clause = " ".join(str(new_variables.id(n)) for n in c.fanin(node))
-                if c.type(node) == "xor":
+                if c.type(node) == "xnor":
                     new_dimacs += f"x{new_variables.id(node)} {fanin_clause} 0\n"
                 else:
                     new_dimacs += f"x{new_variables.id(node)} -{fanin_clause} 0\n"
             # Add back any assumptions about parity nodes
-            for node, value in assumptions.items():
+            for node, value in (assumptions or {}).items():
                 if c.type(node) in ["xor", "xnor"]:
+                    num_clauses += 1
                     if value:
                         new_dimacs += f"{new_variables.id(node)} 0\n"
                     else:
