@@ -1,5 +1,6 @@
 """Functions for reading/writing CircuitGraphs."""
 import re
+from collections import Counter
 from pathlib import Path
 
 from circuitgraph import BlackBox, Circuit
@@ -143,11 +144,24 @@ def bench_to_circuit(netlist, name):
         inputs = (
             input_str.replace(" ", "").replace("\n", "").replace("\t", "").split(",")
         )
-        if gate in ("buff", "BUFF"):
+        gate = gate.lower()
+        if gate == "buff":
             gate = "buf"
+        if gate in ("xor", "xnor") and len(set(inputs)) < len(inputs):
+            # A DiGraph stores only one edge per source. Repeated operands
+            # in Boolean parity gates cancel in pairs, rather than collapsing
+            # to a single operand. Retain forward declarations for all nets.
+            for source in inputs:
+                if source not in c:
+                    c.add(source, "buf")
+            inputs = [source for source, count in Counter(inputs).items() if count % 2]
+            if not inputs:
+                gate = "0" if gate == "xor" else "1"
+            elif len(inputs) == 1:
+                gate = "buf" if gate == "xor" else "not"
         c.add(
             net,
-            gate.lower(),
+            gate,
             fanin=inputs,
             add_connected_nodes=True,
             allow_redefinition=True,
