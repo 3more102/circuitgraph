@@ -288,6 +288,7 @@ def circuit_to_verilog(c, behavioral=False):
     outputs = list(c.outputs())
     insts = []
     wires = []
+    instance_names = set(c.blackboxes)
 
     # blackboxes
     for name, bb in c.blackboxes.items():
@@ -337,7 +338,8 @@ def circuit_to_verilog(c, behavioral=False):
                         insts.append(f"assign {n} = {fanin}")
             else:
                 fanin = ", ".join(fanin)
-                gate_name = c.uid(f"g_{len(insts)}")
+                gate_name = c.uid(f"g_{len(insts)}", blocked=instance_names)
+                instance_names.add(gate_name)
                 insts.append(f"{c.type(n)} {gate_name}({n}, {fanin})")
         elif c.type(n) in ["0", "1", "x"]:
             insts.append(f"assign {n} = 1'b{c.type(n)}")
