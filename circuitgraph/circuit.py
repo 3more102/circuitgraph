@@ -1245,9 +1245,9 @@ class BlackBox:
         name : str
                 Name of blackbox.
         inputs : seq of str
-                Blackbox inputs.
+                Blackbox inputs. Defaults to no input ports.
         outputs : seq of str
-                Blackbox outputs.
+                Blackbox outputs. Defaults to no output ports.
 
         Examples
         --------
@@ -1285,8 +1285,8 @@ class BlackBox:
 
         """
         self.name = name
-        self.input_set = set(inputs)
-        self.output_set = set(outputs)
+        self.input_set = set() if inputs is None else set(inputs)
+        self.output_set = set() if outputs is None else set(outputs)
 
     def inputs(self):
         """
