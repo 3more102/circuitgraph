@@ -1012,10 +1012,10 @@ def acyclic_unroll(c):
 
         ordering = s1 + list(reversed(s2))
         feedback_edges = [
-            e for e in g.edges if ordering.index(e[0]) > ordering.index(e[1])
+            e for e in g.edges if ordering.index(e[0]) >= ordering.index(e[1])
         ]
         feedback_edges = [
-            (u, v) for u, v in feedback_edges if u in nx.descendants(g, v)
+            (u, v) for u, v in feedback_edges if u == v or u in nx.descendants(g, v)
         ]
 
         g_copy = g.copy()
