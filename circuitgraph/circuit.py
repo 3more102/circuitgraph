@@ -372,26 +372,38 @@ class Circuit:
                 if sc_n not in sc_inputs and sc_n not in sc_outputs:
                     raise ValueError(f"node {sc_n} not in {name} io")
 
-        # add sub circuit
+        # Add only fresh nodes, so rolling back these nodes also removes
+        # any newly completed external connections. Graph.update also
+        # imports graph-level attributes, which must be restored on failure.
         g = nx.relabel_nodes(sc.graph, mapping)
-        self.graph.update(g)
-        if strip_io:
-            for n in sc.inputs():
-                self.set_type(f"{name}_{n}", "buf")
-            for n in sc.outputs():
-                self.set_output(f"{name}_{n}", False)
+        graph_attrs = self.graph.graph.copy()
+        added_bbs = []
+        try:
+            self.graph.update(g)
+            if strip_io:
+                for n in sc.inputs():
+                    self.set_type(f"{name}_{n}", "buf")
+                for n in sc.outputs():
+                    self.set_output(f"{name}_{n}", False)
 
-        # add blackboxes
-        for bb_name, bb in sc.blackboxes.items():
-            self.blackboxes[f"{name}_{bb_name}"] = bb
+            for bb_name, bb in sc.blackboxes.items():
+                full_name = f"{name}_{bb_name}"
+                self.blackboxes[full_name] = bb
+                added_bbs.append(full_name)
 
-        # make connections
-        if connections:
-            for sc_n, ns in connections.items():
-                if sc_n in sc_inputs:
-                    self.connect(ns, f"{name}_{sc_n}")
-                elif sc_n in sc_outputs:
-                    self.connect(f"{name}_{sc_n}", ns)
+            if connections:
+                for sc_n, ns in connections.items():
+                    if sc_n in sc_inputs:
+                        self.connect(ns, f"{name}_{sc_n}")
+                    elif sc_n in sc_outputs:
+                        self.connect(f"{name}_{sc_n}", ns)
+        except Exception:
+            self.graph.remove_nodes_from(mapping.values())
+            self.graph.graph.clear()
+            self.graph.graph.update(graph_attrs)
+            for bb_name in added_bbs:
+                del self.blackboxes[bb_name]
+            raise
 
     def add_blackbox(self, blackbox, name, connections=None):
         """
