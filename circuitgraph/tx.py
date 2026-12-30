@@ -779,7 +779,7 @@ def sensitization_transform(c, n, endpoints=None):
         else:
             endpoints = set(endpoints)
         fi = c.transitive_fanin(endpoints)
-        if n not in fi:
+        if n not in fi and n not in endpoints:
             raise ValueError(f"'{n}' is not in fanin of given endpoints")
         subc = subcircuit(c, endpoints | fi)
         for node in subc:
