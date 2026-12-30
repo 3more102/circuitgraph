@@ -528,3 +528,46 @@ class TestCircuit(unittest.TestCase):
 
         c2.remove_unloaded(inputs=True)
         self.assertSetEqual(c2.nodes(), {"a", "b", "d"})
+
+
+class TestAtomicNodeAttributes(unittest.TestCase):
+    def test_unknown_node_leaves_attributes_unchanged(self):
+        for setter, value in (("set_type", "xor"), ("set_output", True)):
+            for wrap in (list, tuple, iter):
+                with self.subTest(setter=setter, wrap=wrap):
+                    c = cg.Circuit()
+                    c.add("a", "and")
+                    c.add("b", "or", fanin="a")
+                    before = dict((n, dict(d)) for n, d in c.graph.nodes(data=True))
+                    with self.assertRaises(KeyError):
+                        getattr(c, setter)(wrap(["a", "missing", "b"]), value)
+                    self.assertEqual(dict(c.graph.nodes(data=True)), before)
+
+    def test_iterator_failure_leaves_attributes_unchanged(self):
+        def failing():
+            yield "a"
+            raise RuntimeError("source interrupted")
+
+        for setter, value in (("set_type", "xor"), ("set_output", True)):
+            with self.subTest(setter=setter):
+                c = cg.Circuit()
+                c.add("a", "and")
+                before = dict(c.graph.nodes["a"])
+                with self.assertRaisesRegex(RuntimeError, "source interrupted"):
+                    getattr(c, setter)(failing(), value)
+                self.assertEqual(c.graph.nodes["a"], before)
+
+    def test_valid_single_pass_updates_preserve_other_attributes(self):
+        c = cg.Circuit()
+        c.add("a", "and")
+        c.add("b", "or", fanin="a", output=True)
+        c.set_type(iter(["a", "a", "b"]), "xor")
+        self.assertEqual(c.type(["a", "b"]), ["xor", "xor"])
+        self.assertEqual(c.edges(), {("a", "b")})
+        self.assertEqual(c.outputs(), {"b"})
+        c.set_output((n for n in ("a", "b")), True)
+        self.assertEqual(c.outputs(), {"a", "b"})
+        c.set_output(iter(()), False)
+        self.assertEqual(c.outputs(), {"a", "b"})
+        c.set_output("b", False)
+        self.assertEqual(c.outputs(), {"a"})

@@ -229,8 +229,10 @@ class Circuit:
 
         if isinstance(ns, str):
             ns = [ns]
-        for n in ns:
-            self.graph.nodes[n]["type"] = t
+        # Resolve every node before editing any attributes.
+        attributes = [self.graph.nodes[n] for n in ns]
+        for attrs in attributes:
+            attrs["type"] = t
 
     def type(self, ns):
         """
@@ -986,8 +988,10 @@ class Circuit:
         """
         if isinstance(ns, str):
             ns = [ns]
-        for n in ns:
-            self.graph.nodes[n]["output"] = output
+        # Resolve every node before editing any attributes.
+        attributes = [self.graph.nodes[n] for n in ns]
+        for attrs in attributes:
+            attrs["output"] = output
 
     def outputs(self):
         """
