@@ -532,8 +532,15 @@ def ternary(c):
             )
         elif c.type(n) in ["0", "1"]:
             t.add(mapping[n], "0", output=c.is_output(n), allow_redefinition=True)
+        elif c.type(n) == "x":
+            # The value bit is immaterial while the unknown bit is set.
+            # Use a Boolean constant so the encoded circuit is SAT-solvable.
+            t.set_type(n, "0")
+            t.add(mapping[n], "1", output=c.is_output(n), allow_redefinition=True)
         elif c.type(n) in ["input"]:
-            t.add(mapping[n], "input", allow_redefinition=True)
+            t.add(
+                mapping[n], "input", output=c.is_output(n), allow_redefinition=True
+            )
         else:
             raise ValueError(f"Node '{n}' has invalid type: '{c.type(n)}'")
 
