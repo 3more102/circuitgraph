@@ -152,6 +152,46 @@ class TestCircuit(unittest.TestCase):
         c.disconnect(["a", "b"], ["c", "c"])
         self.assertSetEqual(c.edges(), set())
 
+    def test_connect_disconnect_single_pass_iterables(self):
+        c = cg.Circuit()
+        for n in ("a", "b"):
+            c.add(n, "input")
+        for n in ("x", "y"):
+            c.add(n, "or")
+        expected = {(u, v) for u in ("a", "b") for v in ("x", "y")}
+        c.connect(iter(("a", "b")), iter(("x", "y")))
+        self.assertEqual(c.edges(), expected)
+        c.disconnect(iter(("a", "b")), iter(("x", "y")))
+        self.assertEqual(c.edges(), set())
+
+    def test_add_single_pass_iterables(self):
+        c = cg.Circuit()
+        c.add("a", "input")
+        c.add("b", "input")
+        c.add("x", "or")
+        c.add("y", "or")
+        c.add("gate", "xor", fanin=iter(("a", "b")), fanout=iter(("x", "y")))
+        self.assertEqual(c.fanin("gate"), {"a", "b"})
+        self.assertEqual(c.fanout("gate"), {"x", "y"})
+        c.add("other", "and", fanin={"u", "v"}, fanout=("w",), add_connected_nodes=True)
+        self.assertEqual(c.fanin("other"), {"u", "v"})
+        self.assertEqual(c.fanout("other"), {"w"})
+
+    def test_connection_iterable_validation(self):
+        c = cg.Circuit()
+        c.add("a", "input")
+        c.add("b", "input")
+        c.add("x", "buf")
+        with self.assertRaises(ValueError):
+            c.connect(iter(("a", "b")), iter(("x",)))
+        with self.assertRaises(ValueError):
+            c.connect(iter(("a",)), iter(("missing",)))
+        self.assertEqual(c.edges(), set())
+        c.connect(iter(()), ("missing",))
+        c.connect(("missing",), iter(()))
+        c.add("constant", "1", fanin=iter(()))
+        self.assertEqual(c.fanin("constant"), set())
+
     def test_fanin_fanout(self):
         c = cg.Circuit()
         c.add("a", "input")

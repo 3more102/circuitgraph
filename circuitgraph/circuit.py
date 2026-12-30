@@ -580,10 +580,14 @@ class Circuit:
             fanin = []
         elif isinstance(fanin, str):
             fanin = [fanin]
+        else:
+            fanin = list(fanin)
         if fanout is None:
             fanout = []
         elif isinstance(fanout, str):
             fanout = [fanout]
+        else:
+            fanout = list(fanout)
 
         if node_type not in supported_types:
             raise ValueError(f"Cannot add unknown type '{node_type}'")
@@ -651,10 +655,12 @@ class Circuit:
         if not us or not vs:
             return
 
-        if isinstance(us, str):
-            us = [us]
-        if isinstance(vs, str):
-            vs = [vs]
+        us = [us] if isinstance(us, str) else list(us)
+        vs = [vs] if isinstance(vs, str) else list(vs)
+
+        # Single-pass iterables may be empty, too.
+        if not us or not vs:
+            return
 
         # check existence
         for n in us:
@@ -700,10 +706,8 @@ class Circuit:
                 Tail node(s)
 
         """
-        if isinstance(us, str):
-            us = [us]
-        if isinstance(vs, str):
-            vs = [vs]
+        us = [us] if isinstance(us, str) else list(us)
+        vs = [vs] if isinstance(vs, str) else list(vs)
         self.graph.remove_edges_from((u, v) for u in us for v in vs)
 
     def fanin(self, ns):
