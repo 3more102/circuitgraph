@@ -643,19 +643,13 @@ def sequential_unroll(
 
     """
     cs = strip_blackboxes(c, ignore_pins=ignore_pins)
-    blackbox = c.blackboxes[set(c.blackboxes.keys()).pop()]
-
-    if reg_d_port not in blackbox.inputs():
-        raise ValueError(f"Provided d port {reg_d_port} not in bb inputs")
-    cs.remove(
-        f"{bb}_{p}" for p in blackbox.inputs() - {reg_d_port} for bb in c.blackboxes
-    )
-
-    if reg_q_port not in blackbox.outputs():
-        raise ValueError(f"Provided q port {reg_q_port} not in bb outputs")
-    cs.remove(
-        f"{bb}_{p}" for p in blackbox.outputs() - {reg_q_port} for bb in c.blackboxes
-    )
+    for bb, blackbox in c.blackboxes.items():
+        if reg_d_port not in blackbox.inputs():
+            raise ValueError(f"Provided d port {reg_d_port} not in bb inputs: {bb}")
+        if reg_q_port not in blackbox.outputs():
+            raise ValueError(f"Provided q port {reg_q_port} not in bb outputs: {bb}")
+        cs.remove(f"{bb}_{p}" for p in blackbox.inputs() - {reg_d_port})
+        cs.remove(f"{bb}_{p}" for p in blackbox.outputs() - {reg_q_port})
 
     if remove_unloaded:
         for i in cs.inputs():
