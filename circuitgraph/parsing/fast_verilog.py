@@ -93,6 +93,13 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
         tie_1 = "tie1_{random.randint(1111, 9999)}"
     g.add_node(tie_0, type="0")
     g.add_node(tie_1, type="1")
+    # The documented single-bit binary, hexadecimal, and decimal literals
+    # represent the same two constants in every supported connection.
+    literal_nodes = {
+        f"1'{radix}{bit}": node
+        for radix in ("b", "h", "d")
+        for bit, node in ((0, tie_0), (1, tie_1))
+    }
 
     # parse insts
     regex = r"([a-zA-Z][a-zA-Z\d_]*)\s+([a-zA-Z][a-zA-Z\d_]*)\s*\(([^;]+)\);"
@@ -108,7 +115,7 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
             nets = [n.strip() for n in net_str.split(",")]
 
             # replace constants
-            nets = [tie_0 if n == "1'b0" else tie_1 if n == "1'b1" else n for n in nets]
+            nets = [literal_nodes.get(n, n) for n in nets]
 
             all_nets[gate].append(nets[0])
             all_edges += [(i, nets[0]) for i in nets[1:]]
@@ -127,10 +134,7 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
             regex = r"\.\s*(\S+)\s*\(\s*(\S+)\s*\)"
             for pin, net in re.findall(regex, net_str):
                 # replace constants
-                if net == "1'b1":
-                    net = tie_1
-                elif net == "1'b0":
-                    net = tie_0
+                net = literal_nodes.get(net, net)
 
                 if pin in bb.inputs():
                     all_edges.append((net, f"{inst}.{pin}"))
@@ -146,12 +150,7 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
     regex = r"assign\s+([a-zA-Z][a-zA-Z\d_]*)\s*=\s*([a-zA-Z\d][a-zA-Z\d_']*)\s*;"
     for n0, n1 in re.findall(regex, module):
         all_nets["buf"].append(n0)
-        if n1 in ["1'b0", "1'h0", "1'd0"]:
-            all_edges.append((tie_0, n0))
-        elif n1 in ["1'b1", "1'h1", "1'd1"]:
-            all_edges.append((tie_1, n0))
-        else:
-            all_edges.append((n1, n0))
+        all_edges.append((literal_nodes.get(n1, n1), n0))
 
     for k, v in all_nets.items():
         g.add_nodes_from(v, type=k, output=False)
