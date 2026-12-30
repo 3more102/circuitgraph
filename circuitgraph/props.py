@@ -160,12 +160,19 @@ def avg_sensitivity(c, ns, supergates=False, approx=True, log_dir=None, **kwargs
             to average sensitivities.
 
     """
+    scalar = isinstance(ns, str)
+    if not scalar:
+        ns = list(dict.fromkeys(ns))
     all_influences = influence(
         c, ns, supergates=supergates, approx=approx, log_dir=log_dir, **kwargs
     )
 
-    if isinstance(ns, str):
+    if scalar:
         return sum(all_influences.values())
+    # influence() returns a flat mapping when just one node is selected,
+    # including a singleton iterable. Preserve the requested mapping shape.
+    if len(ns) == 1:
+        return {ns[0]: sum(all_influences.values())}
 
     total_influences = {}
     for k, v in all_influences.items():
