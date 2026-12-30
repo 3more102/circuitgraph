@@ -528,3 +528,41 @@ class TestCircuit(unittest.TestCase):
 
         c2.remove_unloaded(inputs=True)
         self.assertSetEqual(c2.nodes(), {"a", "b", "d"})
+
+
+class TestEmptyConstructorArguments(unittest.TestCase):
+    def test_empty_graph_identity_and_metadata(self):
+        graph = nx.DiGraph(design="top", properties={"revision": 1})
+        c = cg.Circuit(graph=graph)
+        self.assertIs(c.graph, graph)
+        self.assertEqual(c.graph.graph["design"], "top")
+        c.add("a", "input")
+        self.assertEqual(graph.nodes["a"]["type"], "input")
+        graph.add_node("b", type="input")
+        self.assertIn("b", c)
+
+    def test_empty_blackboxes_identity(self):
+        blackboxes = {}
+        c = cg.Circuit(blackboxes=blackboxes)
+        self.assertIs(c.blackboxes, blackboxes)
+        bb = cg.BlackBox("cell", inputs=["a"], outputs=["y"])
+        c.add_blackbox(bb, "instance")
+        self.assertIs(blackboxes["instance"], bb)
+
+    def test_default_arguments_are_independent(self):
+        c = cg.Circuit()
+        d = cg.Circuit()
+        c.add("x", "input")
+        c.add_blackbox(cg.BlackBox("cell", inputs=["a"], outputs=["y"]), "bb")
+        self.assertNotIn("x", d)
+        self.assertFalse(d.blackboxes)
+
+    def test_copy_preserves_empty_graph_metadata_without_aliasing(self):
+        g = nx.DiGraph(design="source")
+        c = cg.Circuit(graph=g)
+        d = c.copy()
+        self.assertEqual(d.graph.graph, {"design": "source"})
+        self.assertIsNot(c.graph, d.graph)
+        self.assertIsNot(c.blackboxes, d.blackboxes)
+        d.add("x", "input")
+        self.assertNotIn("x", c)

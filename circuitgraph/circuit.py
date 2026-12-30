@@ -176,12 +176,12 @@ class Circuit:
         else:
             self.name = "circuit"
 
-        if graph:
+        if graph is not None:
             self.graph = graph
         else:
             self.graph = nx.DiGraph()
 
-        if blackboxes:
+        if blackboxes is not None:
             self.blackboxes = blackboxes
         else:
             self.blackboxes = {}
