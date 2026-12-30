@@ -528,3 +528,20 @@ class TestCircuit(unittest.TestCase):
 
         c2.remove_unloaded(inputs=True)
         self.assertSetEqual(c2.nodes(), {"a", "b", "d"})
+
+    def test_remove_unloaded_initial_sources(self):
+        for remove_inputs in (False, True):
+            with self.subTest(remove_inputs=remove_inputs):
+                c = cg.Circuit()
+                c.add("unused", "input")
+                c.add("used", "input")
+                c.add("dead", "buf", fanin="used")
+                c.add("keep", "input", output=True)
+                c.add_blackbox(cg.BlackBox("box", [], ["y"]), "u")
+                removed = set(c.remove_unloaded(inputs=remove_inputs))
+                expected = {"dead"}
+                if remove_inputs:
+                    expected.update({"unused", "used", "u.y"})
+                self.assertEqual(removed, expected)
+                self.assertIn("keep", c)
+                self.assertEqual(c.remove_unloaded(inputs=remove_inputs), [])

@@ -1205,7 +1205,8 @@ class Circuit:
         unloaded = [
             n
             for n in self.graph
-            if self.type(n) not in ["bb_input"]
+            if self.type(n) != "bb_input"
+            and (inputs or self.type(n) not in ["input", "bb_output"])
             and not self.is_output(n)
             and not self.fanout(n)
         ]
