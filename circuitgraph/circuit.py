@@ -1071,7 +1071,11 @@ class Circuit:
             fo = self.fanout(node)
             if len(fo) > 1:
                 for a, b in combinations(fo, 2):
-                    if self.transitive_fanout(a) & self.transitive_fanout(b):
+                    # Include each successor itself: one branch can reconverge
+                    # at the first node of the other branch.
+                    if ({a} | self.transitive_fanout(a)) & (
+                        {b} | self.transitive_fanout(b)
+                    ):
                         yield node
                         break
 

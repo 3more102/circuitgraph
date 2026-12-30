@@ -474,6 +474,24 @@ class TestCircuit(unittest.TestCase):
 
         self.assertSetEqual(set(c.reconvergent_fanout_nodes()), {"c", "g0"})
 
+    def test_reconvergent_fanout_at_immediate_successor(self):
+        # The source reaches join via both a direct edge and a detour.
+        # Reconvergence does not require a shared strict descendant.
+        c = cg.Circuit()
+        c.add("source", "input")
+        c.add("detour", "not", fanin="source")
+        c.add("join", "and", fanin=["source", "detour"], output=True)
+        self.assertSetEqual(set(c.reconvergent_fanout_nodes()), {"source"})
+        self.assertTrue(c.has_reconvergent_fanout())
+
+    def test_reconvergent_fanout_disjoint_branches(self):
+        c = cg.Circuit()
+        c.add("source", "input")
+        c.add("left", "not", fanin="source", output=True)
+        c.add("right", "buf", fanin="source", output=True)
+        self.assertSetEqual(set(c.reconvergent_fanout_nodes()), set())
+        self.assertFalse(c.has_reconvergent_fanout())
+
     def test_has_reconvergent_fanout(self):
         c = cg.Circuit()
         c.add("a", "input")
