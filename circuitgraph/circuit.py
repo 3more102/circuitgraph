@@ -596,16 +596,36 @@ class Circuit:
         if n[0] in "0123456789":
             raise ValueError(f"cannot add node starting with int: {n}")
 
-        # add node
+        # Save only the state this addition can mutate; a failure must not
+        # leave a partial node, its auto-created neighbours or new edges.
+        redefining = n in self
+        if redefining:
+            old_attrs = self.graph.nodes[n].copy()
+            old_in = set(self.graph.predecessors(n))
+            old_out = set(self.graph.successors(n))
+        created = [] if redefining else [n]
         self.graph.add_node(n, type=node_type, output=output)
 
-        # connect
-        if add_connected_nodes:
-            for f in fanin + fanout:
-                if f not in self:
-                    self.add(f, "buf")
-        self.connect(n, fanout)
-        self.connect(fanin, n)
+        try:
+            if add_connected_nodes:
+                for f in fanin + fanout:
+                    if f not in self:
+                        self.add(f, "buf")
+                        created.append(f)
+            self.connect(n, fanout)
+            self.connect(fanin, n)
+        except Exception:
+            self.graph.remove_nodes_from(created)
+            if redefining:
+                self.graph.remove_edges_from(
+                    (u, n) for u in set(self.graph.predecessors(n)) - old_in
+                )
+                self.graph.remove_edges_from(
+                    (n, v) for v in set(self.graph.successors(n)) - old_out
+                )
+                self.graph.nodes[n].clear()
+                self.graph.nodes[n].update(old_attrs)
+            raise
 
         return n
 
