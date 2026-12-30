@@ -466,6 +466,12 @@ class Circuit:
                 raise ValueError(f"name overlap with {name} blackbox.")
             mapping[n] = f"{name}_{n}"
 
+        # Remember which instance pins are outputs of the surrounding circuit.
+        # Graph.update below copies the replacement circuit's node attributes.
+        parent_outputs = {
+            n: self.is_output(f"{name}.{n}") for n in self.blackboxes[name].io()
+        }
+
         # rename blackbox io
         self.relabel({f"{name}.{n}": f"{name}_{n}" for n in self.blackboxes[name].io()})
 
@@ -474,8 +480,8 @@ class Circuit:
         self.graph.update(g)
         for n in self.blackboxes[name].inputs():
             self.set_type(f"{name}_{n}", "buf")
-        for n in self.blackboxes[name].outputs():
-            self.set_output(f"{name}_{n}", False)
+        for n, output in parent_outputs.items():
+            self.set_output(f"{name}_{n}", output)
 
         # remove blackbox
         self.blackboxes.pop(name)
