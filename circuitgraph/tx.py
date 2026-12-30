@@ -552,8 +552,10 @@ def miter(c0, c1=None, startpoints=None, endpoints=None):
             Optional second circuit, if None c0 is mitered with itself.
     startpoints : set of str
             Nodes to be tied together, must exist in both circuits.
+            None selects common startpoints; an empty set ties no inputs.
     endpoints : set of str
             Nodes to be compared, must exist in both circuits.
+            None selects common endpoints; at least one is required.
 
     Returns
     -------
@@ -570,15 +572,26 @@ def miter(c0, c1=None, startpoints=None, endpoints=None):
     # clean inputs
     if not c1:
         c1 = c0
-    if not startpoints:
+    if startpoints is None:
         startpoints = c0.startpoints() & c1.startpoints()
-    if not endpoints:
+    else:
+        startpoints = set(startpoints)
+    if endpoints is None:
         endpoints = c0.endpoints() & c1.endpoints()
+    else:
+        endpoints = set(endpoints)
+    if not endpoints:
+        raise ValueError("miter requires at least one endpoint to compare")
 
     # create miter, relabel
     m = cg.Circuit(name=f"miter_{c0.name}_{c1.name}")
     m.add_subcircuit(c0, "c0")
     m.add_subcircuit(c1, "c1")
+
+    # Preserve independent inputs when they are not selected for tying.
+    for prefix, circuit in (("c0", c0), ("c1", c1)):
+        for n in circuit.inputs() - startpoints:
+            m.set_type(f"{prefix}_{n}", "input")
 
     # tie inputs
     for n in startpoints:
