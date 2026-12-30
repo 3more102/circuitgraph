@@ -179,7 +179,7 @@ def lint(c, fail_fast=True, unloaded=False, undriven=True, single_input_gates=Fa
             raise ValueError(s)
         errors.append(s)
 
-    zero_input_types = ["input", "0", "1", "bb_ouptut"]
+    zero_input_types = ["input", "0", "1", "x", "bb_output"]
     single_input_types = ["buf", "not", "bb_input"]
     multi_input_types = ["and", "nand", "or", "nor", "xor", "xnor"]
     for g in c.nodes():
@@ -195,6 +195,10 @@ def lint(c, fail_fast=True, unloaded=False, undriven=True, single_input_gates=Fa
         # input/constant drivers
         if c.type(g) in zero_input_types and len(c.fanin(g)) > 0:
             handle(f"'{c.type(g)}' node '{g}' has fanin")
+
+        # Black-box input pins are sinks, not internal drivers.
+        if t == "bb_input" and c.fanout(g):
+            handle(f"'{t}' node '{g}' has fanout")
 
         # black-box output fanout
         if c.type(g) == "bb_output":
