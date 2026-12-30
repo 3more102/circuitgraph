@@ -1,4 +1,5 @@
 """Utils for parsing verilog with Lark."""
+import re
 from pathlib import Path
 
 from lark import Lark, Transformer
@@ -83,9 +84,12 @@ class _VerilogCircuitGraphTransformer(Transformer):
         self.blackboxes = blackboxes
         self.warnings = warnings
         self.error_on_warning = error_on_warning
-        self.tie_0 = self.c.add("tie_0", "0")
-        self.tie_1 = self.c.add("tie_1", "1")
-        self.tie_x = self.c.add("tie_x", "x")
+        # Reserve source identifiers before creating any internal nets, even
+        # when a user declaration or assignment appears later in the module.
+        self.source_names = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_$]*", text))
+        self.tie_0 = self.c.add(self.c.uid("tie_0", blocked=self.source_names), "0")
+        self.tie_1 = self.c.add(self.c.uid("tie_1", blocked=self.source_names), "1")
+        self.tie_x = self.c.add(self.c.uid("tie_x", blocked=self.source_names), "x")
         self.gate_expressions = set()
         self.io = set()
         self.inputs = set()
@@ -108,12 +112,13 @@ class _VerilogCircuitGraphTransformer(Transformer):
         fanout = [str(i) for i in fanout]
         node_type = str(node_type)
 
+        if uid:
+            n = self.c.uid(str(n), blocked=self.source_names)
         return self.c.add(
             str(n),
             node_type,
             fanin=fanin,
             fanout=fanout,
-            uid=uid,
             add_connected_nodes=True,
             allow_redefinition=True,
         )

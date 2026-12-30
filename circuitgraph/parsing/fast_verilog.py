@@ -85,12 +85,19 @@ def fast_parse_verilog_netlist(netlist, blackboxes):
     g.add_nodes_from(inputs, type="input")
 
     # create constants, (will be removed if unused)
-    tie_0 = "tie0"
-    while tie_0 in g:
-        tie_0 = "tie0_{random.randint(1111, 9999)}"
-    tie_1 = "tie1"
-    while tie_1 in g:
-        tie_1 = "tie1_{random.randint(1111, 9999)}"
+    source_names = set(re.findall(r"[a-zA-Z_][a-zA-Z0-9_$]*", module))
+
+    def tie_name(base):
+        name = base
+        i = 0
+        while name in source_names:
+            name = f"{base}_{i}"
+            i += 1
+        source_names.add(name)
+        return name
+
+    tie_0 = tie_name("tie0")
+    tie_1 = tie_name("tie1")
     g.add_node(tie_0, type="0")
     g.add_node(tie_1, type="1")
 
