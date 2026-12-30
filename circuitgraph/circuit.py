@@ -822,40 +822,7 @@ class Circuit:
 
         """
 
-        def visit_node(n, visited, reachable, depth):
-            if n in visited:
-                visited[n] = (
-                    max(visited[n], depth) if maximum else min(visited[n], depth)
-                )
-            else:
-                visited[n] = depth
-
-            # check if all reachable fanin has been visited
-            if all(fi in visited for fi in self.fanin(n) & reachable):
-                for fo in self.fanout(n):
-                    visited = visit_node(fo, visited, reachable, visited[n] + 1)
-            return visited
-
-        # is acyclic
-        if self.is_cyclic():
-            raise ValueError("Cannot compute depth of cyclic circuit")
-
-        depth = 0
-
-        # find reachable group and init visited
-        reachable = self.transitive_fanout(ns)
-
-        # set up visited
-        if isinstance(ns, str):
-            visited = {ns: depth}
-        else:
-            visited = {n: depth for n in ns}
-
-        # recurse
-        for f in self.fanout(ns):
-            visited = visit_node(f, visited, reachable, depth + 1)
-
-        return max(visited.values()) if maximum else min(visited.values())
+        return self._comb_depth(ns, maximum, reverse=False)
 
     def fanin_depth(self, ns, maximum=True):
         """
@@ -876,40 +843,35 @@ class Circuit:
 
         """
 
-        def visit_node(n, visited, reachable, depth):
-            if n in visited:
-                visited[n] = (
-                    max(visited[n], depth) if maximum else min(visited[n], depth)
-                )
-            else:
-                visited[n] = depth
+        return self._comb_depth(ns, maximum, reverse=True)
 
-            # check if all reachable fanin has been visited
-            if all(fo in visited for fo in self.fanout(n) & reachable):
-                for fi in self.fanin(n):
-                    visited = visit_node(fi, visited, reachable, visited[n] + 1)
-            return visited
+    def _comb_depth(self, ns, maximum, reverse):
+        # A topological pass avoids Python recursion limits and repeated
+        # traversal of shared descendants in reconvergent circuits.
+        graph = self.graph.reverse(copy=False) if reverse else self.graph
+        try:
+            order = list(nx.topological_sort(graph))
+        except nx.NetworkXUnfeasible as exc:
+            raise ValueError("Cannot compute depth of cyclic circuit") from exc
 
-        # is acyclic
-        if self.is_cyclic():
-            raise ValueError("Cannot compute depth of cyclic circuit")
+        sources = [ns] if isinstance(ns, str) else list(ns)
+        depths = {}
+        for n in sources:
+            if n not in graph:
+                raise nx.NetworkXError(f"The node {n} is not in the digraph.")
+            depths[n] = 0
 
-        depth = 0
-
-        # find reachable group and init visited
-        reachable = self.transitive_fanin(ns)
-
-        # set up visited
-        if isinstance(ns, str):
-            visited = {ns: depth}
-        else:
-            visited = {n: depth for n in ns}
-
-        # recurse
-        for f in self.fanin(ns):
-            visited = visit_node(f, visited, reachable, depth + 1)
-
-        return max(visited.values()) if maximum else min(visited.values())
+        combine = max if maximum else min
+        for n in order:
+            if n not in depths:
+                continue
+            next_depth = depths[n] + 1
+            for successor in graph.successors(n):
+                if successor in depths:
+                    depths[successor] = combine(depths[successor], next_depth)
+                else:
+                    depths[successor] = next_depth
+        return combine(depths.values())
 
     def paths(self, source, target, cutoff=None):
         """
