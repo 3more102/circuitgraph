@@ -155,11 +155,19 @@ def cnf(c):
                 f = c.fanin(n).pop()
                 formula.append([variables.id(n), variables.id(f)])
                 formula.append([-variables.id(n), -variables.id(f)])
+            else:
+                # An undriven node is unconstrained, but must still appear
+                # in the formula's variable universe.
+                formula.append([variables.id(n), -variables.id(n)])
         elif n_type in ["buf", "bb_input"]:
             if c.fanin(n):
                 f = c.fanin(n).pop()
                 formula.append([variables.id(n), -variables.id(f)])
                 formula.append([-variables.id(n), variables.id(f)])
+            else:
+                # An undriven node is unconstrained, but must still appear
+                # in the formula's variable universe.
+                formula.append([variables.id(n), -variables.id(n)])
         elif n_type in ["xor", "xnor"]:
             # break into hierarchical xors
             nets = list(c.fanin(n))
