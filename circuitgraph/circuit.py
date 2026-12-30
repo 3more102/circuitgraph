@@ -327,6 +327,9 @@ class Circuit:
         """
         if isinstance(types, str):
             types = [types]
+        else:
+            # Validate and query the same selection even for generators.
+            types = list(types)
 
         for t in types:
             if t not in supported_types:
