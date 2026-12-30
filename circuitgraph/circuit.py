@@ -842,6 +842,10 @@ class Circuit:
 
         depth = 0
 
+        # The traversal uses the selected nodes more than once.
+        if not isinstance(ns, str):
+            ns = tuple(ns)
+
         # find reachable group and init visited
         reachable = self.transitive_fanout(ns)
 
@@ -895,6 +899,10 @@ class Circuit:
             raise ValueError("Cannot compute depth of cyclic circuit")
 
         depth = 0
+
+        # The traversal uses the selected nodes more than once.
+        if not isinstance(ns, str):
+            ns = tuple(ns)
 
         # find reachable group and init visited
         reachable = self.transitive_fanin(ns)
