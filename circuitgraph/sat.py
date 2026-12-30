@@ -161,39 +161,31 @@ def cnf(c):
                 formula.append([variables.id(n), -variables.id(f)])
                 formula.append([-variables.id(n), variables.id(f)])
         elif n_type in ["xor", "xnor"]:
-            # break into hierarchical xors
-            nets = list(c.fanin(n))
+            # Work with SAT variable IDs. Fresh anonymous variables cannot
+            # collide with circuit node names or with another parity gate.
+            nets = [variables.id(f) for f in c.fanin(n)]
 
-            # xor gen
             def xor_clauses(a, b, c):
-                formula.append([-variables.id(c), -variables.id(b), -variables.id(a)])
-                formula.append([-variables.id(c), variables.id(b), variables.id(a)])
-                formula.append([variables.id(c), -variables.id(b), variables.id(a)])
-                formula.append([variables.id(c), variables.id(b), -variables.id(a)])
+                formula.append([-c, -b, -a])
+                formula.append([-c, b, a])
+                formula.append([c, -b, a])
+                formula.append([c, b, -a])
 
             while len(nets) > 2:
-                # create new net
-                new_net = "xor_" + nets[-2] + "_" + nets[-1]
-                variables.id(new_net)
-
-                # add sub xors
+                new_net = variables.id()
                 xor_clauses(nets[-2], nets[-1], new_net)
-
-                # remove last 2 nets
                 nets = nets[:-2]
-
-                # insert before out
                 nets.insert(0, new_net)
 
             # add final xor
             if n_type == "xor":
-                xor_clauses(nets[-2], nets[-1], n)
+                xor_clauses(nets[-2], nets[-1], variables.id(n))
             else:
                 # invert xor
-                variables.id(f"xor_inv_{n}")
-                xor_clauses(nets[-2], nets[-1], f"xor_inv_{n}")
-                formula.append([variables.id(n), variables.id(f"xor_inv_{n}")])
-                formula.append([-variables.id(n), -variables.id(f"xor_inv_{n}")])
+                inv = variables.id()
+                xor_clauses(nets[-2], nets[-1], inv)
+                formula.append([variables.id(n), inv])
+                formula.append([-variables.id(n), -inv])
         elif n_type == "0":
             formula.append([-variables.id(n)])
         elif n_type == "1":

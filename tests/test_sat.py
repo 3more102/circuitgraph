@@ -77,6 +77,32 @@ class TestSat(unittest.TestCase):
             )
         )
 
+    def test_parity_auxiliary_names_do_not_alias_nodes(self):
+        for gate in ("xor", "xnor"):
+            for width in (2, 3, 4):
+                c = cg.Circuit()
+                names = [f"i{i}" for i in range(width)]
+                for n in names:
+                    c.add(n, "input")
+                # These are valid real signals. Cover every possible
+                # pair ordering used by the CNF encoder's set iterators.
+                for a in names:
+                    for b in names:
+                        if a != b:
+                            c.add(f"xor_{a}_{b}", "0")
+                c.add("xor_inv_y", "0")
+                c.add("y", gate, fanin=names, output=True)
+                for bits in product((False, True), repeat=width):
+                    assumptions = dict(zip(names, bits))
+                    expected = bool(sum(bits) % 2) ^ (gate == "xnor")
+                    with self.subTest(gate=gate, width=width, bits=bits):
+                        model = cg.sat.solve(c, assumptions)
+                        self.assertIsNot(model, False)
+                        self.assertEqual(model["y"], expected)
+                        self.assertFalse(
+                            cg.sat.solve(c, dict(assumptions, y=not expected))
+                        )
+
     def test_model_count(self):
         # allow 3 inputs free
         startpoints = self.s27.startpoints()
