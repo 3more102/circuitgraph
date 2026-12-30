@@ -412,25 +412,28 @@ class Circuit:
         if name in self.blackboxes:
             raise ValueError(f"blackbox {name} already exists.")
 
-        # save info
+        # Register the instance, rolling back any newly created pins and
+        # their incident edges if port construction or connection fails.
         self.blackboxes[name] = blackbox
-
-        # make nodes
         io = []
-        for n in blackbox.inputs():
-            io += [self.add(f"{name}.{n}", "bb_input")]
-        for n in blackbox.outputs():
-            io += [self.add(f"{name}.{n}", "bb_output")]
+        try:
+            for n in blackbox.inputs():
+                io.append(self.add(f"{name}.{n}", "bb_input"))
+            for n in blackbox.outputs():
+                io.append(self.add(f"{name}.{n}", "bb_output"))
 
-        # make connections
-        if connections:
-            for bb_n, ns in connections.items():
-                if bb_n in blackbox.inputs():
-                    self.connect(ns, f"{name}.{bb_n}")
-                elif bb_n in blackbox.outputs():
-                    self.connect(f"{name}.{bb_n}", ns)
-                else:
-                    raise ValueError(f"node {bb_n} not defined for blackbox {name}")
+            if connections:
+                for bb_n, ns in connections.items():
+                    if bb_n in blackbox.inputs():
+                        self.connect(ns, f"{name}.{bb_n}")
+                    elif bb_n in blackbox.outputs():
+                        self.connect(f"{name}.{bb_n}", ns)
+                    else:
+                        raise ValueError(f"node {bb_n} not defined for blackbox {name}")
+        except Exception:
+            self.remove(io)
+            del self.blackboxes[name]
+            raise
 
     def fill_blackbox(self, name, c):
         """
