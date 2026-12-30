@@ -1257,6 +1257,6 @@ def insert_registers(
             c_reg.disconnect(n, fanout)
             q = c_reg.add(f"{n}{q_suffix}{i}", "buf", uid=True, fanout=fanout)
             conns = {d_port: n, q_port: q}
-            conns.update(other_flop_io)
+            conns.update({port: node for node, port in other_flop_io.items()})
             c_reg.add_blackbox(ff, f"ff_{n}", conns)
     return c_reg
