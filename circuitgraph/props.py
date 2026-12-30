@@ -187,10 +187,12 @@ def sensitivity(c, n):
     Returns
     -------
     int
-            Sensitivity of node n.
+            Sensitivity of node n, or zero if n has no startpoints.
 
     """
     sp = c.startpoints(n)
+    if not sp:
+        return 0
     if n in sp:
         return 1
 

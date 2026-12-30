@@ -84,6 +84,20 @@ class TestProps(unittest.TestCase):
 
         self.assertEqual(sen, sen_sim)
 
+    def test_sensitivity_constant_cone(self):
+        c = cg.Circuit()
+        c.add("lo", "0")
+        c.add("hi", "1")
+        c.add("fixed", "xor", fanin=["lo", "hi"])
+        c.add("inverted", "not", fanin="fixed")
+        c.add("a", "input")
+        c.add("dependent", "xor", fanin=["a", "fixed"])
+        for n in ("lo", "hi", "fixed", "inverted"):
+            with self.subTest(node=n):
+                self.assertEqual(cg.props.sensitivity(c, n), 0)
+        self.assertEqual(cg.props.sensitivity(c, "a"), 1)
+        self.assertEqual(cg.props.sensitivity(c, "dependent"), 1)
+
     def test_sensitize(self):
         # pick random node
         nr = choice(
